@@ -1,0 +1,106 @@
+# terraform-digitalocean-managed-database
+
+Terraform / OpenTofu module for a DigitalOcean managed database cluster.
+
+## Usage
+
+```hcl
+module "db" {
+  source = "git::https://github.com/zznathans/terraform-digitalocean-managed-database.git?ref=<version>"
+
+  name           = "myapp"
+  engine         = "pg"
+  engine_version = "16"
+  region         = "tor1"
+}
+```
+
+## VPC
+
+Leave `vpc` unset to use the region's default VPC. To use an existing VPC, give its name; it
+must be in the same region as the cluster:
+
+```hcl
+  vpc = { name = "prod-tor1" }
+```
+
+To have the module create the VPC, set `create = true`. `ip_range` and `description` are
+optional and only apply to a new VPC; without `ip_range`, DigitalOcean picks a free range.
+
+```hcl
+  vpc = {
+    name     = "myapp-tor1"
+    create   = true
+    ip_range = "10.20.0.0/24"
+  }
+```
+
+A created VPC is destroyed with the module, so don't put other resources in it that should
+outlive the cluster; create the VPC outside the module and pass its name instead.
+
+### Peering
+
+`peers` lists other existing VPCs, by name, to peer the cluster's VPC with. The module creates
+one `digitalocean_vpc_peering` per peer, named `<vpc>-<peer>`. Peers can be in other regions,
+but their IP ranges must not overlap the cluster's VPC, and a pair of VPCs can only be peered
+once, so leave out any VPC that is already peered with this one elsewhere. Peering needs a named
+VPC; the region's default VPC can't be used.
+
+```hcl
+  vpc = {
+    name   = "myapp-tor1"
+    create = true
+    peers  = ["shared-tor1", "ops-nyc3"]
+  }
+```
+
+Peer VPCs are looked up when planning, so they must exist before this module is planned; a
+VPC created in the same configuration can't be a peer on the first apply.
+
+## Requirements
+
+| Name | Version |
+|------|---------|
+| Terraform / OpenTofu | `>= 1.3.0` |
+| [digitalocean](https://registry.terraform.io/providers/digitalocean/digitalocean/latest) | `~> 2.0` |
+
+## Inputs
+
+| Name | Type | Default | Description |
+|------|------|---------|-------------|
+| `name` | `string` | | Name of the database cluster. |
+| `engine` | `string` | | `pg`, `mysql`, `valkey`, `redis`, `mongodb`, `kafka` or `opensearch`. |
+| `engine_version` | `string` | | Major version of the engine, e.g. `"16"`. |
+| `region` | `string` | | DigitalOcean region slug, e.g. `"tor1"`. |
+| `size` | `string` | `"db-s-1vcpu-1gb"` | Node size slug. |
+| `node_count` | `number` | `1` | Number of nodes; more than 1 adds standby nodes. |
+| `vpc` | `object` | `null` | VPC to place the cluster in; see [VPC](#vpc). Null uses the region's default VPC. |
+| `project_id` | `string` | `null` | Project to assign the cluster to. Null uses the default project. |
+| `tags` | `list(string)` | `[]` | Tags to apply to the cluster. |
+
+## Outputs
+
+| Name | Description |
+|------|-------------|
+| `id` | ID of the database cluster. |
+| `urn` | URN of the database cluster. |
+| `vpc_id` | ID of the cluster's VPC, created or looked up. Null when the default VPC is used. |
+| `vpc_peering_ids` | IDs of the VPC peerings, keyed by peer VPC name. |
+| `host` | Public hostname. |
+| `private_host` | Hostname inside the VPC. |
+| `port` | Port the cluster listens on. |
+| `database` | Default database name. |
+| `user` | Default admin user. |
+| `password` | Default admin user's password (sensitive). |
+| `uri` | Public connection URI with admin credentials (sensitive). |
+| `private_uri` | VPC connection URI with admin credentials (sensitive). |
+
+## Releases
+
+Releases are cut by semantic-release on every push to `main`, from
+[Conventional Commits](https://www.conventionalcommits.org/) messages (`feat:`, `fix:`,
+`feat!:` for breaking changes). Tags are plain versions, e.g. `1.2.0`.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

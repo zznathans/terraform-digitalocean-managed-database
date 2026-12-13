@@ -1,0 +1,62 @@
+output "id" {
+  value       = digitalocean_database_cluster.this.id
+  description = "ID of the database cluster."
+}
+
+output "urn" {
+  value       = digitalocean_database_cluster.this.urn
+  description = "URN of the database cluster."
+}
+
+output "vpc_id" {
+  value       = local.vpc_id
+  description = "ID of the VPC the cluster is in, whether created or looked up. Null when the region's default VPC is used."
+}
+
+output "vpc_peering_ids" {
+  value       = { for peer, peering in digitalocean_vpc_peering.this : peer => peering.id }
+  description = "IDs of the VPC peerings, keyed by the peer VPC's name."
+}
+
+output "host" {
+  value       = digitalocean_database_cluster.this.host
+  description = "Public hostname of the cluster."
+}
+
+output "private_host" {
+  value       = digitalocean_database_cluster.this.private_host
+  description = "Hostname of the cluster inside its VPC."
+}
+
+output "port" {
+  value       = digitalocean_database_cluster.this.port
+  description = "Port the cluster listens on."
+}
+
+output "database" {
+  value       = digitalocean_database_cluster.this.database
+  description = "Name of the cluster's default database."
+}
+
+output "user" {
+  value       = digitalocean_database_cluster.this.user
+  description = "Name of the cluster's default admin user."
+}
+
+output "password" {
+  value       = digitalocean_database_cluster.this.password
+  sensitive   = true
+  description = "Password of the cluster's default admin user."
+}
+
+output "uri" {
+  value       = digitalocean_database_cluster.this.uri
+  sensitive   = true
+  description = "Connection URI for the public hostname, with the admin credentials."
+}
+
+output "private_uri" {
+  value       = digitalocean_database_cluster.this.private_uri
+  sensitive   = true
+  description = "Connection URI for the VPC hostname, with the admin credentials."
+}

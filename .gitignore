@@ -1,0 +1,10 @@
+*.tfvars
+*.tfvars.json
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+.terraform/
+# A module doesn't pin provider versions for its callers.
+.terraform.lock.hcl
+.claude/settings.local.json
