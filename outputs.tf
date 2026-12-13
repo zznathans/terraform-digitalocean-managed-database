@@ -61,6 +61,11 @@ output "private_uri" {
   description = "Connection URI for the VPC hostname, with the admin credentials."
 }
 
+output "ca_certificate" {
+  value       = data.digitalocean_database_ca.this.certificate
+  description = "PEM CA certificate that signs the cluster's TLS certificates, for clients that verify the server."
+}
+
 output "databases" {
   value       = sort(keys(digitalocean_database_db.this))
   description = "Names of the databases the module created."
@@ -80,7 +85,7 @@ output "users" {
 output "connections" {
   value       = local.connections
   sensitive   = true
-  description = "Connection details for each created user, keyed by user name, all strings: host, private_host, port, user, password and database, plus pool_host, pool_private_host, pool_port and pool_database for a user with a pool."
+  description = "Connection details for each created user, keyed by user name, all strings: host, private_host, port, user, password, database and ca_certificate, plus pool_host, pool_private_host, pool_port and pool_database for a user with a pool."
 }
 
 output "metrics" {

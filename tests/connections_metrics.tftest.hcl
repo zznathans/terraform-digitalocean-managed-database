@@ -1,5 +1,11 @@
 # Runs against a mocked provider: no DigitalOcean credentials or API calls.
 mock_provider "digitalocean" {
+  mock_data "digitalocean_database_ca" {
+    defaults = {
+      certificate = "-----BEGIN CERTIFICATE-----\nmock\n-----END CERTIFICATE-----\n"
+    }
+  }
+
   mock_resource "digitalocean_database_cluster" {
     defaults = {
       host              = "db.example.com"
@@ -44,12 +50,13 @@ run "connections" {
 
   assert {
     condition = output.connections["app"] == tomap({
-      host         = "db.example.com"
-      private_host = "private-db.example.com"
-      port         = "25060"
-      user         = "app"
-      password     = "mock-password"
-      database     = "app"
+      host           = "db.example.com"
+      private_host   = "private-db.example.com"
+      port           = "25060"
+      user           = "app"
+      password       = "mock-password"
+      database       = "app"
+      ca_certificate = "-----BEGIN CERTIFICATE-----\nmock\n-----END CERTIFICATE-----\n"
     })
     error_message = "connections carries the cluster's hosts and port, and the user's credentials and database, as strings."
   }
@@ -67,6 +74,20 @@ run "connections" {
   assert {
     condition     = length(data.digitalocean_database_metrics_credentials.this) == 0
     error_message = "Doesn't read metrics credentials unless asked."
+  }
+}
+
+run "ca_certificate" {
+  command = apply
+
+  assert {
+    condition     = output.ca_certificate == "-----BEGIN CERTIFICATE-----\nmock\n-----END CERTIFICATE-----\n"
+    error_message = "ca_certificate is the cluster's CA."
+  }
+
+  assert {
+    condition     = data.digitalocean_database_ca.this.cluster_id == digitalocean_database_cluster.this.id
+    error_message = "Reads the CA of the module's cluster."
   }
 }
 

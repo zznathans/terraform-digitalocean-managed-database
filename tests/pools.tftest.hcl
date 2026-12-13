@@ -1,5 +1,11 @@
 # Runs against a mocked provider: no DigitalOcean credentials or API calls.
 mock_provider "digitalocean" {
+  mock_data "digitalocean_database_ca" {
+    defaults = {
+      certificate = "-----BEGIN CERTIFICATE-----\nmock\n-----END CERTIFICATE-----\n"
+    }
+  }
+
   mock_resource "digitalocean_database_cluster" {
     defaults = {
       host         = "db.example.com"
@@ -66,6 +72,7 @@ run "pool_defaults" {
       user              = "app"
       password          = "mock-password"
       database          = "app"
+      ca_certificate    = "-----BEGIN CERTIFICATE-----\nmock\n-----END CERTIFICATE-----\n"
       pool_host         = "pool.example.com"
       pool_private_host = "private-pool.example.com"
       pool_port         = "25061"
