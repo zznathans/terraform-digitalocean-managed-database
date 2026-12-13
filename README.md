@@ -134,11 +134,16 @@ an entry can go straight into a module that takes `map(string)`, such as
 {
   "host": "...", "private_host": "...", "port": "25060",
   "user": "app", "password": "...", "database": "app",
+  "ca_certificate": "-----BEGIN CERTIFICATE-----\n...",
   "pool_host": "...", "pool_private_host": "...", "pool_port": "25061", "pool_database": "app"
 }
 ```
 
 The `pool_*` entries are only there for a user with a `pool`.
+
+`ca_certificate` is the CA that signs the cluster's certificates, so clients can verify the
+server, e.g. PostgreSQL `sslmode=verify-full` with it as `sslrootcert`. It's also available as
+the `ca_certificate` output.
 
 With `metrics_credentials = true`, `metrics` holds the credentials for the cluster's Prometheus
 endpoint: `username`, `password` and `endpoint`. The credentials are shared by every database
@@ -208,6 +213,7 @@ module "secret" {
 | `password` | Default admin user's password (sensitive). |
 | `uri` | Public connection URI with admin credentials (sensitive). |
 | `private_uri` | VPC connection URI with admin credentials (sensitive). |
+| `ca_certificate` | CA certificate that signs the cluster's TLS certificates. |
 | `databases` | Names of the databases the module created. |
 | `users` | Created users, keyed by name: `password` and `role` (sensitive). |
 | `connections` | Per-user connection details, all strings, with `pool_*` entries for pooled users (sensitive); see [Connection details and metrics](#connection-details-and-metrics). |

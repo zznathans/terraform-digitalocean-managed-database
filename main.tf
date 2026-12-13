@@ -9,3 +9,9 @@ resource "digitalocean_database_cluster" "this" {
   project_id           = var.project_id
   tags                 = var.tags
 }
+
+# CA that signs the cluster's TLS certificates, for clients that verify the server (sslmode
+# verify-ca / verify-full).
+data "digitalocean_database_ca" "this" {
+  cluster_id = digitalocean_database_cluster.this.id
+}

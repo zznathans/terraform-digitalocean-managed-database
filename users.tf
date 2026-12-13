@@ -44,12 +44,13 @@ locals {
   connections = {
     for name, user in digitalocean_database_user.this : name => tomap(merge(
       {
-        host         = digitalocean_database_cluster.this.host
-        private_host = digitalocean_database_cluster.this.private_host
-        port         = tostring(digitalocean_database_cluster.this.port)
-        user         = user.name
-        password     = user.password
-        database     = local.user_databases[name]
+        host           = digitalocean_database_cluster.this.host
+        private_host   = digitalocean_database_cluster.this.private_host
+        port           = tostring(digitalocean_database_cluster.this.port)
+        user           = user.name
+        password       = user.password
+        database       = local.user_databases[name]
+        ca_certificate = data.digitalocean_database_ca.this.certificate
       },
       try(local.pool_connections[name], {}),
     ))
