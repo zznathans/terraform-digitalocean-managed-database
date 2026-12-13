@@ -16,9 +16,34 @@ resource "digitalocean_database_user" "this" {
       error_message = "User ${each.key}: mysql_auth_plugin only applies to mysql clusters."
     }
 
+    precondition {
+      condition     = each.value.database == null || contains(["pg", "mysql", "mongodb"], var.engine)
+      error_message = "User ${each.key}: database only applies to pg, mysql and mongodb clusters."
+    }
+
+    precondition {
+      condition     = each.value.database == null || contains(var.databases, coalesce(each.value.database, "-")) || each.value.database == digitalocean_database_cluster.this.database
+      error_message = "User ${each.key}: database \"${coalesce(each.value.database, "-")}\" must be listed in databases, or be the cluster's default database."
+    }
+
     # DigitalOcean fills in engine-specific user settings (e.g. MongoDB roles) that this module
     # doesn't manage, and its API rejects updates that would clear them; MongoDB users then fail
     # with "missing the following required fields: user_settings". Leave settings alone.
     ignore_changes = [settings]
+  }
+}
+
+locals {
+  # Every value is a string, so an entry can be passed as-is to a module that takes map(string),
+  # such as a secret store.
+  connections = {
+    for name, user in digitalocean_database_user.this : name => {
+      host         = digitalocean_database_cluster.this.host
+      private_host = digitalocean_database_cluster.this.private_host
+      port         = tostring(digitalocean_database_cluster.this.port)
+      user         = user.name
+      password     = user.password
+      database     = try(coalesce(var.users[name].database, digitalocean_database_cluster.this.database), "")
+    }
   }
 }
