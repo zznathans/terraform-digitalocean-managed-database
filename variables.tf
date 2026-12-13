@@ -127,6 +127,11 @@ variable "users" {
   type = map(object({
     mysql_auth_plugin = optional(string)
     database          = optional(string)
+    pool = optional(object({
+      name = optional(string)
+      mode = optional(string, "transaction")
+      size = optional(number, 10)
+    }))
   }))
   default     = {}
   description = <<-EOT
@@ -136,6 +141,12 @@ variable "users" {
     database:          the database this user's entry in the connections output points at; one of
                        databases, or null for the cluster's default database. pg, mysql and
                        mongodb only.
+    pool:              pg only. Creates a PgBouncer connection pool for this user and its database,
+                       and adds pool_* entries to its connections. name (default: the user's name)
+                       is what clients pass as the database; mode is transaction (default),
+                       session or statement; size is the number of server connections it opens
+                       (default 10). Pool sizes across the cluster can't exceed the connections
+                       its size allows.
   EOT
 
   validation {
@@ -154,6 +165,31 @@ variable "users" {
       u.mysql_auth_plugin == null || contains(["caching_sha2_password", "mysql_native_password"], coalesce(u.mysql_auth_plugin, "-"))
     ])
     error_message = "users[*].mysql_auth_plugin must be caching_sha2_password or mysql_native_password."
+  }
+
+  validation {
+    condition = alltrue([
+      for u in values(var.users) :
+      u.pool == null || try(contains(["transaction", "session", "statement"], u.pool.mode) && u.pool.size >= 1, false)
+    ])
+    error_message = "users[*].pool.mode must be transaction, session or statement, and pool.size at least 1."
+  }
+
+  validation {
+    condition = alltrue([
+      for name, u in var.users :
+      u.pool == null || try(can(regex("^[A-Za-z0-9_-]{1,63}$", coalesce(u.pool.name, name))), false)
+    ])
+    error_message = "users[*].pool.name must be 1-63 letters, digits, hyphens or underscores."
+  }
+
+  validation {
+    condition = length(distinct([
+      for name, u in var.users : try(coalesce(u.pool.name, name), name) if u.pool != null
+      ])) == length([
+      for name, u in var.users : name if u.pool != null
+    ])
+    error_message = "Two users' pools have the same name; set users[*].pool.name to tell them apart."
   }
 }
 

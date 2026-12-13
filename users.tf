@@ -34,16 +34,24 @@ resource "digitalocean_database_user" "this" {
 }
 
 locals {
+  user_databases = {
+    for name, u in var.users : name => try(coalesce(u.database, digitalocean_database_cluster.this.database), "")
+  }
+
   # Every value is a string, so an entry can be passed as-is to a module that takes map(string),
   # such as a secret store.
+  # A user with a pool also gets pool_* entries; the direct ones stay, so each client can choose.
   connections = {
-    for name, user in digitalocean_database_user.this : name => {
-      host         = digitalocean_database_cluster.this.host
-      private_host = digitalocean_database_cluster.this.private_host
-      port         = tostring(digitalocean_database_cluster.this.port)
-      user         = user.name
-      password     = user.password
-      database     = try(coalesce(var.users[name].database, digitalocean_database_cluster.this.database), "")
-    }
+    for name, user in digitalocean_database_user.this : name => tomap(merge(
+      {
+        host         = digitalocean_database_cluster.this.host
+        private_host = digitalocean_database_cluster.this.private_host
+        port         = tostring(digitalocean_database_cluster.this.port)
+        user         = user.name
+        password     = user.password
+        database     = local.user_databases[name]
+      },
+      try(local.pool_connections[name], {}),
+    ))
   }
 }

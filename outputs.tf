@@ -80,7 +80,7 @@ output "users" {
 output "connections" {
   value       = local.connections
   sensitive   = true
-  description = "Connection details for each created user, keyed by user name: host, private_host, port, user, password and database, all strings."
+  description = "Connection details for each created user, keyed by user name, all strings: host, private_host, port, user, password and database, plus pool_host, pool_private_host, pool_port and pool_database for a user with a pool."
 }
 
 output "metrics" {

@@ -43,14 +43,14 @@ run "connections" {
   }
 
   assert {
-    condition = output.connections["app"] == {
+    condition = output.connections["app"] == tomap({
       host         = "db.example.com"
       private_host = "private-db.example.com"
       port         = "25060"
       user         = "app"
       password     = "mock-password"
       database     = "app"
-    }
+    })
     error_message = "connections carries the cluster's hosts and port, and the user's credentials and database, as strings."
   }
 
