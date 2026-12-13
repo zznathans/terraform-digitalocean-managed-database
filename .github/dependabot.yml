@@ -1,0 +1,11 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+    commit-message:
+      # "ci(deps): ..." is a Conventional Commit that semantic-release doesn't cut a release for;
+      # action bumps don't change the module.
+      prefix: ci
+      include: scope
