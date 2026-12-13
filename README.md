@@ -91,6 +91,36 @@ provider.
   users     = { app = { database = "app" } }
 ```
 
+### Connection pools (PostgreSQL)
+
+Give a user a `pool` to put a PgBouncer connection pool in front of its database:
+
+```hcl
+  databases = ["app"]
+  users = {
+    app = {
+      database = "app"
+      pool     = {}                       # transaction mode, 10 connections, named "app"
+    }
+    worker = {
+      database = "app"
+      pool     = { name = "app-session", mode = "session", size = 3 }
+    }
+  }
+```
+
+- `mode`: `transaction` (default), `session` or `statement`. Transaction mode shares server
+  connections best, but breaks session state: `LISTEN`, session-level advisory locks, `SET`
+  without `LOCAL`, and server-side prepared statements on some drivers. Use `session` for
+  clients that need those, or connect them directly.
+- `size`: server connections the pool opens (default 10). The total across all pools can't exceed
+  the connections the cluster's size allows; DigitalOcean rejects the pool otherwise.
+- `name`: defaults to the user's name. Clients pass it as the database name when connecting to
+  the pool.
+
+The user's `connections` entry gains `pool_host`, `pool_private_host`, `pool_port` and
+`pool_database`, next to the direct `host`, `port` and `database`, so each client can choose.
+
 Users' engine-specific settings (Kafka ACLs, OpenSearch ACLs, MongoDB roles) aren't managed by
 this module yet; changes DigitalOcean makes to them are ignored.
 
@@ -103,9 +133,12 @@ an entry can go straight into a module that takes `map(string)`, such as
 ```json
 {
   "host": "...", "private_host": "...", "port": "25060",
-  "user": "app", "password": "...", "database": "app"
+  "user": "app", "password": "...", "database": "app",
+  "pool_host": "...", "pool_private_host": "...", "pool_port": "25061", "pool_database": "app"
 }
 ```
+
+The `pool_*` entries are only there for a user with a `pool`.
 
 With `metrics_credentials = true`, `metrics` holds the credentials for the cluster's Prometheus
 endpoint: `username`, `password` and `endpoint`. The credentials are shared by every database
@@ -177,7 +210,7 @@ module "secret" {
 | `private_uri` | VPC connection URI with admin credentials (sensitive). |
 | `databases` | Names of the databases the module created. |
 | `users` | Created users, keyed by name: `password` and `role` (sensitive). |
-| `connections` | Per-user connection details, all strings (sensitive); see [Connection details and metrics](#connection-details-and-metrics). |
+| `connections` | Per-user connection details, all strings, with `pool_*` entries for pooled users (sensitive); see [Connection details and metrics](#connection-details-and-metrics). |
 | `metrics` | Metrics `username`, `password` and `endpoint`, or null (sensitive). |
 
 ## Releases
