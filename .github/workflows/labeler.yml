@@ -1,0 +1,18 @@
+name: Labeler
+
+# pull_request_target runs from the base branch with a write token, so it can label PRs from
+# forks and Dependabot. That's safe here because labeler only reads the list of changed files;
+# never add a step that checks out or runs the PR's code.
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  label:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/labeler@v7

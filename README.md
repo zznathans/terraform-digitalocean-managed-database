@@ -57,6 +57,35 @@ VPC; the region's default VPC can't be used.
 Peer VPCs are looked up when planning, so they must exist before this module is planned; a
 VPC created in the same configuration can't be a peer on the first apply.
 
+## Databases and users
+
+```hcl
+  databases = ["app", "analytics"]
+  users = {
+    app      = {}
+    readonly = {}
+  }
+```
+
+DigitalOcean generates each user's password; read it from the `users` output, e.g.
+`module.db.users["app"].password`. New users get no privileges on the databases beyond
+DigitalOcean's defaults, so grant those with a tool such as the `postgresql` or `mysql`
+provider.
+
+- Databases apply to `pg`, `mysql` and `mongodb` clusters. `defaultdb` exists already and can't
+  be listed.
+- Users apply to every engine but `redis` and `valkey`, which only have their built-in user.
+  `doadmin` is the built-in admin user and can't be listed.
+- On MySQL, `mysql_auth_plugin = "mysql_native_password"` supports clients that can't use the
+  default `caching_sha2_password`:
+
+  ```hcl
+    users = { legacy = { mysql_auth_plugin = "mysql_native_password" } }
+  ```
+
+Users' engine-specific settings (Kafka ACLs, OpenSearch ACLs, MongoDB roles) aren't managed by
+this module yet; changes DigitalOcean makes to them are ignored.
+
 ## Requirements
 
 | Name | Version |
@@ -77,6 +106,8 @@ VPC created in the same configuration can't be a peer on the first apply.
 | `vpc` | `object` | `null` | VPC to place the cluster in; see [VPC](#vpc). Null uses the region's default VPC. |
 | `project_id` | `string` | `null` | Project to assign the cluster to. Null uses the default project. |
 | `tags` | `list(string)` | `[]` | Tags to apply to the cluster. |
+| `databases` | `list(string)` | `[]` | Databases to create; see [Databases and users](#databases-and-users). |
+| `users` | `map(object)` | `{}` | Users to create, keyed by name; see [Databases and users](#databases-and-users). |
 
 ## Outputs
 
@@ -94,6 +125,8 @@ VPC created in the same configuration can't be a peer on the first apply.
 | `password` | Default admin user's password (sensitive). |
 | `uri` | Public connection URI with admin credentials (sensitive). |
 | `private_uri` | VPC connection URI with admin credentials (sensitive). |
+| `databases` | Names of the databases the module created. |
+| `users` | Created users, keyed by name: `password` and `role` (sensitive). |
 
 ## Releases
 

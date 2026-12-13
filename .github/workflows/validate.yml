@@ -1,8 +1,9 @@
 name: Validate
 
+# PRs are validated by pull_request; push only covers main, so a push to a PR branch runs once.
 on:
   push:
-    branches: ["**"]
+    branches: [main]
   pull_request:
 
 jobs:
