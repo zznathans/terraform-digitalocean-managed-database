@@ -101,3 +101,54 @@ variable "tags" {
   default     = []
   description = "Tags to apply to the cluster."
 }
+
+variable "databases" {
+  type        = list(string)
+  default     = []
+  description = "Databases to create in the cluster. Only pg, mysql and mongodb clusters have databases."
+
+  validation {
+    condition     = length(distinct(var.databases)) == length(var.databases)
+    error_message = "databases must not list the same name twice."
+  }
+
+  validation {
+    condition     = alltrue([for d in var.databases : length(trimspace(d)) > 0])
+    error_message = "databases must not contain empty names."
+  }
+
+  validation {
+    condition     = !contains(var.databases, "defaultdb")
+    error_message = "defaultdb is created with the cluster; leave it out of databases."
+  }
+}
+
+variable "users" {
+  type = map(object({
+    mysql_auth_plugin = optional(string)
+  }))
+  default     = {}
+  description = <<-EOT
+    Users to create in the cluster, keyed by user name. Redis and Valkey clusters have no extra users.
+    mysql_auth_plugin: MySQL only. caching_sha2_password (DigitalOcean's default) or
+                       mysql_native_password, for clients that don't support the newer plugin.
+  EOT
+
+  validation {
+    condition     = alltrue([for u in keys(var.users) : length(trimspace(u)) > 0])
+    error_message = "users must not contain empty names."
+  }
+
+  validation {
+    condition     = !contains(keys(var.users), "doadmin")
+    error_message = "doadmin is the cluster's built-in admin user; leave it out of users."
+  }
+
+  validation {
+    condition = alltrue([
+      for u in values(var.users) :
+      u.mysql_auth_plugin == null || contains(["caching_sha2_password", "mysql_native_password"], coalesce(u.mysql_auth_plugin, "-"))
+    ])
+    error_message = "users[*].mysql_auth_plugin must be caching_sha2_password or mysql_native_password."
+  }
+}

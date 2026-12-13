@@ -60,3 +60,19 @@ output "private_uri" {
   sensitive   = true
   description = "Connection URI for the VPC hostname, with the admin credentials."
 }
+
+output "databases" {
+  value       = sort(keys(digitalocean_database_db.this))
+  description = "Names of the databases the module created."
+}
+
+output "users" {
+  value = {
+    for name, user in digitalocean_database_user.this : name => {
+      password = user.password
+      role     = user.role
+    }
+  }
+  sensitive   = true
+  description = "The created users, keyed by name: their password and role (primary or normal)."
+}
