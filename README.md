@@ -83,8 +83,57 @@ provider.
     users = { legacy = { mysql_auth_plugin = "mysql_native_password" } }
   ```
 
+`users[*].database` names the database a user's `connections` entry points at. It must be one of
+`databases` or the cluster's default database (`defaultdb`), and defaults to the latter.
+
+```hcl
+  databases = ["app"]
+  users     = { app = { database = "app" } }
+```
+
 Users' engine-specific settings (Kafka ACLs, OpenSearch ACLs, MongoDB roles) aren't managed by
 this module yet; changes DigitalOcean makes to them are ignored.
+
+## Connection details and metrics
+
+`connections` holds everything a client needs, keyed by user name. Every value is a string, so
+an entry can go straight into a module that takes `map(string)`, such as
+[`terraform-google-secret-manager-secret`](https://github.com/zznathans/terraform-google-secret-manager-secret):
+
+```json
+{
+  "host": "...", "private_host": "...", "port": "25060",
+  "user": "app", "password": "...", "database": "app"
+}
+```
+
+With `metrics_credentials = true`, `metrics` holds the credentials for the cluster's Prometheus
+endpoint: `username`, `password` and `endpoint`. The credentials are shared by every database
+cluster in the DigitalOcean account.
+
+Both outputs are sensitive, and Terraform won't `for_each` over a sensitive value. To create one
+thing per user, iterate over the map you pass as `users` and index the output with its keys:
+
+```hcl
+locals {
+  users = { app = { database = "app" } }
+}
+
+module "db" {
+  source = "..."
+  # ...
+  users = local.users
+}
+
+module "secret" {
+  for_each = local.users
+  source   = "git::https://github.com/zznathans/terraform-google-secret-manager-secret.git?ref=<version>"
+
+  project   = "my-gcp-project"
+  secret_id = "myapp-db-${each.key}"
+  data      = module.db.connections[each.key]
+}
+```
 
 ## Requirements
 
@@ -108,6 +157,7 @@ this module yet; changes DigitalOcean makes to them are ignored.
 | `tags` | `list(string)` | `[]` | Tags to apply to the cluster. |
 | `databases` | `list(string)` | `[]` | Databases to create; see [Databases and users](#databases-and-users). |
 | `users` | `map(object)` | `{}` | Users to create, keyed by name; see [Databases and users](#databases-and-users). |
+| `metrics_credentials` | `bool` | `false` | Expose the metrics credentials and endpoint in `metrics`; see [Connection details and metrics](#connection-details-and-metrics). |
 
 ## Outputs
 
@@ -127,6 +177,8 @@ this module yet; changes DigitalOcean makes to them are ignored.
 | `private_uri` | VPC connection URI with admin credentials (sensitive). |
 | `databases` | Names of the databases the module created. |
 | `users` | Created users, keyed by name: `password` and `role` (sensitive). |
+| `connections` | Per-user connection details, all strings (sensitive); see [Connection details and metrics](#connection-details-and-metrics). |
+| `metrics` | Metrics `username`, `password` and `endpoint`, or null (sensitive). |
 
 ## Releases
 

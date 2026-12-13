@@ -76,3 +76,15 @@ output "users" {
   sensitive   = true
   description = "The created users, keyed by name: their password and role (primary or normal)."
 }
+
+output "connections" {
+  value       = local.connections
+  sensitive   = true
+  description = "Connection details for each created user, keyed by user name: host, private_host, port, user, password and database, all strings."
+}
+
+output "metrics" {
+  value       = local.metrics
+  sensitive   = true
+  description = "With metrics_credentials = true: the account's metrics username and password and the cluster's metrics endpoint, all strings. Null otherwise."
+}

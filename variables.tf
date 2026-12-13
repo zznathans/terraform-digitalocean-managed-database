@@ -126,12 +126,16 @@ variable "databases" {
 variable "users" {
   type = map(object({
     mysql_auth_plugin = optional(string)
+    database          = optional(string)
   }))
   default     = {}
   description = <<-EOT
     Users to create in the cluster, keyed by user name. Redis and Valkey clusters have no extra users.
     mysql_auth_plugin: MySQL only. caching_sha2_password (DigitalOcean's default) or
                        mysql_native_password, for clients that don't support the newer plugin.
+    database:          the database this user's entry in the connections output points at; one of
+                       databases, or null for the cluster's default database. pg, mysql and
+                       mongodb only.
   EOT
 
   validation {
@@ -151,4 +155,10 @@ variable "users" {
     ])
     error_message = "users[*].mysql_auth_plugin must be caching_sha2_password or mysql_native_password."
   }
+}
+
+variable "metrics_credentials" {
+  type        = bool
+  default     = false
+  description = "Read the account's database metrics credentials and expose them, with the cluster's metrics endpoint, in the metrics output. They are shared by every cluster in the DigitalOcean account."
 }
