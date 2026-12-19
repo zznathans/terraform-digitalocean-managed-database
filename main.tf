@@ -11,7 +11,13 @@ resource "digitalocean_database_cluster" "this" {
 }
 
 # CA that signs the cluster's TLS certificates, for clients that verify the server (sslmode
-# verify-ca / verify-full).
+# verify-ca / verify-full). DigitalOcean issues none for MongoDB clusters: the API answers
+# "404 CA not found for cluster", so it isn't read for them.
+locals {
+  has_ca = var.engine != "mongodb"
+}
+
 data "digitalocean_database_ca" "this" {
+  count      = local.has_ca ? 1 : 0
   cluster_id = digitalocean_database_cluster.this.id
 }

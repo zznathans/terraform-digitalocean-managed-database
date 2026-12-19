@@ -143,7 +143,8 @@ The `pool_*` entries are only there for a user with a `pool`.
 
 `ca_certificate` is the CA that signs the cluster's certificates, so clients can verify the
 server, e.g. PostgreSQL `sslmode=verify-full` with it as `sslrootcert`. It's also available as
-the `ca_certificate` output.
+the `ca_certificate` output. DigitalOcean issues no CA for MongoDB clusters, so for them
+`connections` has no `ca_certificate` and the output is null.
 
 With `metrics_credentials = true`, `metrics` holds the credentials for the cluster's Prometheus
 endpoint: `username`, `password` and `endpoint`. The credentials are shared by every database
@@ -213,7 +214,7 @@ module "secret" {
 | `password` | Default admin user's password (sensitive). |
 | `uri` | Public connection URI with admin credentials (sensitive). |
 | `private_uri` | VPC connection URI with admin credentials (sensitive). |
-| `ca_certificate` | CA certificate that signs the cluster's TLS certificates. |
+| `ca_certificate` | CA certificate that signs the cluster's TLS certificates. Null for `mongodb`. |
 | `databases` | Names of the databases the module created. |
 | `users` | Created users, keyed by name: `password` and `role` (sensitive). |
 | `connections` | Per-user connection details, all strings, with `pool_*` entries for pooled users (sensitive); see [Connection details and metrics](#connection-details-and-metrics). |
