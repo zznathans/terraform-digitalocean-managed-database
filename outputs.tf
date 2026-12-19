@@ -62,8 +62,8 @@ output "private_uri" {
 }
 
 output "ca_certificate" {
-  value       = data.digitalocean_database_ca.this.certificate
-  description = "PEM CA certificate that signs the cluster's TLS certificates, for clients that verify the server."
+  value       = one(data.digitalocean_database_ca.this[*].certificate)
+  description = "PEM CA certificate that signs the cluster's TLS certificates, for clients that verify the server. Null for MongoDB, which DigitalOcean issues no CA for."
 }
 
 output "databases" {
@@ -85,7 +85,7 @@ output "users" {
 output "connections" {
   value       = local.connections
   sensitive   = true
-  description = "Connection details for each created user, keyed by user name, all strings: host, private_host, port, user, password, database and ca_certificate, plus pool_host, pool_private_host, pool_port and pool_database for a user with a pool."
+  description = "Connection details for each created user, keyed by user name, all strings: host, private_host, port, user, password, database and ca_certificate (except for MongoDB), plus pool_host, pool_private_host, pool_port and pool_database for a user with a pool."
 }
 
 output "metrics" {

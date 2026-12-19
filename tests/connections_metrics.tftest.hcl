@@ -86,7 +86,7 @@ run "ca_certificate" {
   }
 
   assert {
-    condition     = data.digitalocean_database_ca.this.cluster_id == digitalocean_database_cluster.this.id
+    condition     = data.digitalocean_database_ca.this[0].cluster_id == digitalocean_database_cluster.this.id
     error_message = "Reads the CA of the module's cluster."
   }
 }
@@ -141,5 +141,31 @@ run "metrics" {
       endpoint = "https://db.example.com:9273/metrics"
     }
     error_message = "metrics carries the account's credentials and the cluster's endpoint."
+  }
+}
+
+run "mongodb_has_no_ca" {
+  command = apply
+
+  variables {
+    engine         = "mongodb"
+    engine_version = "8"
+    databases      = ["app"]
+    users          = { app = { database = "app" } }
+  }
+
+  assert {
+    condition     = length(data.digitalocean_database_ca.this) == 0
+    error_message = "Doesn't read the CA of a MongoDB cluster, which has none."
+  }
+
+  assert {
+    condition     = !contains(keys(output.connections["app"]), "ca_certificate")
+    error_message = "A MongoDB user's connections entry has no ca_certificate."
+  }
+
+  assert {
+    condition     = output.ca_certificate == null
+    error_message = "ca_certificate is null for MongoDB."
   }
 }
